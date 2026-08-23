@@ -240,8 +240,8 @@ function registerIpc(): void {
       win.hide()
     }
 
-    // Give Windows time to fully leave our window
-    await sleep(550)
+    // Leave our window + let any Enter/modifier keyup finish before focusing Chrome
+    await sleep(700)
 
     try {
       await replaceSelectedText(text, sendKeysWindows)

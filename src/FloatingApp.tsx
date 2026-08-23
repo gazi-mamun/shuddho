@@ -145,8 +145,21 @@ export function FloatingApp(): React.JSX.Element {
         const target = e.target as HTMLElement | null
         if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT')) return
         if (!result || loading || replacing) return
+        // Wait for Enter keyup so it does not leak into Chrome (send message / close UI)
         e.preventDefault()
-        void doReplace()
+        e.stopPropagation()
+        let done = false
+        const run = (): void => {
+          if (done) return
+          done = true
+          window.removeEventListener('keyup', onUp)
+          void doReplace()
+        }
+        const onUp = (ev: KeyboardEvent): void => {
+          if (ev.key === 'Enter') run()
+        }
+        window.addEventListener('keyup', onUp)
+        window.setTimeout(run, 350)
       }
     }
     window.addEventListener('keydown', onKey)

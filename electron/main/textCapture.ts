@@ -1,5 +1,9 @@
 import { clipboard, type BrowserWindow } from 'electron'
-import { focusTargetAndPaste, rememberForegroundWindow } from './focusPaste'
+import {
+  focusTargetAndPaste,
+  rememberForegroundWindow,
+  snapshotInputFocus
+} from './focusPaste'
 
 export interface CaptureResult {
   text: string
@@ -39,6 +43,11 @@ export async function captureSelectedText(
     captured = safeReadClipboard()
   }
 
+  // While Chrome still has the compose box focused, remember where to paste back
+  if (captured && captured !== marker) {
+    await snapshotInputFocus()
+  }
+
   restoreClipboard(previous, previousHtml, previousRtf)
 
   if (!captured || captured === marker) {
@@ -53,7 +62,7 @@ export async function captureSelectedText(
 }
 
 /**
- * Paste replacement using the same SendKeys path as cut (Ctrl+V).
+ * Paste replacement: restore input focus, then Ctrl+V (same path as cut).
  */
 export async function replaceSelectedText(
   text: string,
