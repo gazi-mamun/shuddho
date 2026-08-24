@@ -1,6 +1,6 @@
 {
   "name": "shuddho",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Shuddho — Your words, refined. 100% local AI writing assistant for Windows.",
   "main": "./out/main/index.js",
   "author": "Shuddho",
