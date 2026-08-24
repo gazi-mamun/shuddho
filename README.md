@@ -35,8 +35,18 @@ You should see your model in the list. Leave Ollama running in the background (i
 
 ### 2. Download Shuddho
 
-1. On GitHub, open this repo → **Releases** → open the latest release
-2. Download **`Shuddho-Setup-x.y.z.exe`** (Windows installer)
+1. Open **[Releases](https://github.com/gazi-mamun/shuddho/releases)** (on the repo home page: right sidebar → **Releases**, or the link above).
+2. Open the newest release (for example `v0.1.1`).
+3. Under **Assets**, download **`Shuddho-Setup-x.y.z.exe`**.
+
+If **Releases** is empty or there is no `.exe` under Assets, an installer has not been published yet. Use a development build instead:
+
+```bash
+npm install
+npm run package
+```
+
+Then run the file in `artifacts/Shuddho-Setup-x.y.z.exe`.
 
 ### 3. Run the installer (SmartScreen)
 
