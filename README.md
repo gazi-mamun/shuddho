@@ -114,6 +114,8 @@ Output: `artifacts/Shuddho-Setup-<version>.exe`
 
 (`npm run dist` is the same command.)
 
+Unsigned builds skip Windows code-sign tooling so packaging works without admin/symlink privileges. If you still hit a `winCodeSign` / symbolic-link error, enable **Developer Mode** in Windows Settings, delete `%LOCALAPPDATA%\electron-builder\Cache\winCodeSign`, and run `npm run package` again.
+
 ## Releases & versioning
 
 Only **`main`** is long-lived. Short feature branches merge into it. Versions are **git tags** (`v0.1.1`, …).
