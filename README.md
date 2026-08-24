@@ -2,57 +2,76 @@
 
 **Your words, refined.** · 100% local AI writing for Windows.
 
-Shuddho is a premium local writing assistant. Select text in any app, press **Alt+Shift+S**, and refine it with a local model through [Ollama](https://ollama.com). Your writing never leaves your computer.
+Shuddho is a premium local writing assistant. Select text in any app, press your shortcut (default **Alt+Shift+S**), and refine it with a local model through [Ollama](https://ollama.com). Your writing never leaves your computer.
 
-## Features (MVP)
+## Install
 
-- Floating compact editor (Replace / Copy / Retry)
-- Configurable global shortcut (default `Alt+Shift+S`)
-- System-wide selection capture (clipboard-safe Ctrl+C fallback)
-- Rewrite modes: Rephrase, Grammar, Professional, Casual, Clear, Concise, Expand, Improve, Custom
-- Tone control
-- Refine hints: More natural / concise / professional / Keep my wording
-- Ollama model detection & selection
-- System tray, light/dark/system theme
-- No accounts, cloud APIs, telemetry, or uploads
+### 1. Install Ollama and a model
 
-## Requirements
+Shuddho does **not** include AI models. You need [Ollama](https://ollama.com) running on the same PC.
 
-1. **Windows 10/11**
-2. **Node.js 20+**
-3. **[Ollama](https://ollama.com/download)** running locally
-4. A capable local model, for example:
+1. Download and install Ollama for Windows: [https://ollama.com/download](https://ollama.com/download)
+2. Open **PowerShell** or **Command Prompt** and pull a model (pick one):
 
 ```bash
 ollama pull qwen2.5:14b
-# or
+```
+
+```bash
 ollama pull llama3.1:8b
-# or
+```
+
+```bash
 ollama pull mistral-small
 ```
 
-## Develop
+3. Confirm Ollama is running:
 
 ```bash
-npm install
-npm run dev
+ollama list
 ```
 
-## Build
+You should see your model in the list. Leave Ollama running in the background (it usually starts with Windows).
 
-```bash
-npm run build
-npm run dist
-```
+### 2. Download Shuddho
+
+1. On GitHub, open this repo → **Releases** → open the latest release
+2. Download **`Shuddho-Setup-x.y.z.exe`** (Windows installer)
+
+### 3. Run the installer (SmartScreen)
+
+Windows may show **“Windows protected your PC”** because the installer is not code-signed yet. That is expected for early public builds.
+
+1. Click **More info**
+2. Click **Run anyway**
+3. Follow the setup wizard (you can choose the install folder)
+4. Finish — Shuddho appears in the Start Menu and on the Desktop
+
+### 4. First launch
+
+1. Start **Shuddho**
+2. Open **Settings** (gear icon)
+3. Select your Ollama **model**
+4. Optionally change the **global shortcut**
+5. Select text in any app → press the shortcut → review → **Replace**
 
 ## How to use
 
-1. Start Ollama and ensure a model is installed
-2. Launch Shuddho (`npm run dev` or the installed app)
-3. Open Settings and select your model
-4. Select text in Chrome, Word, Slack, VS Code, etc.
-5. Press **Alt+Shift+S** (or your custom shortcut from Settings)
-6. Review the rewrite → **Enter** to Replace, **Esc** to close, **Ctrl+C** to Copy
+1. Make sure Ollama is running and a model is installed
+2. Launch Shuddho
+3. Select text in Chrome, Word, Slack, VS Code, WhatsApp Web, etc.
+4. Press **Alt+Shift+S** (or your custom shortcut)
+5. Review the rewrite → **Enter** / **Replace**, **Esc** to close, **Copy** to copy
+
+## Features
+
+- Floating editor with Replace / Copy / Retry
+- Configurable global shortcut (default `Alt+Shift+S`)
+- System-wide selection capture
+- Tone control and refine-further chat
+- Ollama model detection & selection
+- System tray, light / dark / system theme
+- No accounts, cloud APIs, telemetry, or uploads
 
 ## Privacy
 
@@ -60,12 +79,56 @@ npm run dist
 
 All inference runs against your local Ollama endpoint (`http://127.0.0.1:11434` by default). History is off by default.
 
+## Develop
+
+Requirements: **Windows 10/11**, **Node.js 20+**, **Ollama**.
+
+```bash
+npm install
+npm run dev
+```
+
+```bash
+npm run typecheck
+```
+
+## Package (local installer)
+
+Build a Windows NSIS installer on your machine:
+
+```bash
+npm run package
+```
+
+Output: `artifacts/Shuddho-Setup-<version>.exe`
+
+(`npm run dist` is the same command.)
+
+## Releases & versioning
+
+Only **`main`** is long-lived. Short feature branches merge into it. Versions are **git tags** (`v0.1.1`, …).
+
+When a `feat:` / `fix:` (etc.) lands on `main`, CI:
+
+1. Bumps the version from the conventional commit
+2. Updates `CHANGELOG.md`
+3. Builds `Shuddho-Setup-<version>.exe`
+4. Publishes a **GitHub Release** with the installer
+
+`docs:` / `chore:` / `ci:` commits do not publish a new installer.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
+
 ## Architecture
 
 - **Electron** desktop shell (tray, hotkeys, floating window)
 - **React** floating UI + settings
 - **Ollama** HTTP API (`/api/tags`, `/api/show`, `/api/generate`)
-- Dedicated prompt system for meaning preservation, tone, modes, and minimal editing
+- Prompt system for meaning preservation, tone, and modes
 - Output cleaner strips AI preambles
 
-The AI provider interface is isolated in `electron/shared/ollama.ts` so it can be replaced later without rewriting the product UI.
+The AI provider is isolated in `electron/shared/ollama.ts` so it can be replaced later without rewriting the UI.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
