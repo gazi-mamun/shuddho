@@ -244,13 +244,13 @@ function registerIpc(): void {
 
     const win = getFloatingWindow()
     const settings = getSettings()
+    // Keep the panel visible (spinner) but release focus so the target app can receive paste
     if (win && !win.isDestroyed()) {
       win.setAlwaysOnTop(false)
       win.blur()
-      win.hide()
     }
 
-    // Leave our window + let any Enter/modifier keyup finish before focusing Chrome
+    // Let any Enter/modifier keyup finish before focusing the target app
     await sleep(700)
 
     try {
@@ -261,14 +261,12 @@ function registerIpc(): void {
     } catch (err) {
       clipboard.writeText(text)
       console.error('[shuddho] replace failed', err)
-      // Bring Shuddho back so the user sees the error
       if (win && !win.isDestroyed()) {
         win.setAlwaysOnTop(settings.alwaysOnTop, 'screen-saver')
         win.show()
         win.focus()
       }
       const message = err instanceof Error ? err.message : 'Replace failed'
-      // Message already tells user text is on clipboard when paste fails
       throw new Error(message)
     }
   })

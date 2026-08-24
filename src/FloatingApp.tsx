@@ -85,6 +85,7 @@ export function FloatingApp(): React.JSX.Element {
     setError(null)
     try {
       await window.shuddho.replaceText(result)
+      await window.shuddho.hideFloating()
     } catch (err) {
       setError(
         err instanceof Error
@@ -140,6 +141,7 @@ export function FloatingApp(): React.JSX.Element {
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === 'Escape') {
+        if (replacing) return
         e.preventDefault()
         void window.shuddho.hideFloating()
         return
@@ -212,6 +214,7 @@ export function FloatingApp(): React.JSX.Element {
               title="Settings"
               onClick={() => void window.shuddho.openSettings()}
               aria-label="Settings"
+              disabled={replacing}
             >
               <GearIcon />
             </button>
@@ -220,6 +223,7 @@ export function FloatingApp(): React.JSX.Element {
               title="Close"
               onClick={() => void window.shuddho.hideFloating()}
               aria-label="Close"
+              disabled={replacing}
             >
               <CloseIcon />
             </button>
@@ -237,7 +241,7 @@ export function FloatingApp(): React.JSX.Element {
               id="tone"
               value={tone}
               onChange={(e) => onToneChange(e.target.value as Tone)}
-              disabled={loading}
+              disabled={loading || replacing}
             >
               {TONES.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -332,17 +336,25 @@ export function FloatingApp(): React.JSX.Element {
             <footer className="footer">
               <button
                 type="button"
-                className="btn btn-primary"
+                className={`btn btn-primary${replacing ? ' is-busy' : ''}`}
                 disabled={!result || loading || replacing}
                 onClick={() => void doReplace()}
                 title="Enter"
+                aria-busy={replacing}
               >
-                {replacing ? 'Replacing…' : 'Replace'}
+                {replacing ? (
+                  <>
+                    <span className="btn-spinner" aria-hidden />
+                    Replacing…
+                  </>
+                ) : (
+                  'Replace'
+                )}
               </button>
               <button
                 type="button"
                 className="btn btn-secondary"
-                disabled={!result || loading}
+                disabled={!result || loading || replacing}
                 onClick={() => void window.shuddho.copyText(result)}
                 title="Copy"
               >
@@ -351,7 +363,7 @@ export function FloatingApp(): React.JSX.Element {
               <button
                 type="button"
                 className="btn btn-ghost"
-                disabled={!sourceText.trim() || loading}
+                disabled={!sourceText.trim() || loading || replacing}
                 onClick={() => void runRewrite(tone, sourceText)}
               >
                 Retry
