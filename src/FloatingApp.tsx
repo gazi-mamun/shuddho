@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { TONES, type Tone } from '../electron/shared/types'
+import { formatHotkeyLabel } from './hotkey'
 
 export function FloatingApp(): React.JSX.Element {
   const [sourceText, setSourceText] = useState('')
@@ -13,6 +14,7 @@ export function FloatingApp(): React.JSX.Element {
   const [ollamaOn, setOllamaOn] = useState(false)
   const [modelName, setModelName] = useState('')
   const [durationMs, setDurationMs] = useState<number | null>(null)
+  const [hotkeyLabel, setHotkeyLabel] = useState('Alt + Shift + S')
   const requestSeq = useRef(0)
 
   const refreshStatus = useCallback(async () => {
@@ -22,6 +24,7 @@ export function FloatingApp(): React.JSX.Element {
       const settings = await window.shuddho.getSettings()
       setModelName(settings.model)
       setTone(settings.defaultTone)
+      setHotkeyLabel(formatHotkeyLabel(settings.hotkey))
     } catch {
       setOllamaOn(false)
     }
@@ -37,7 +40,7 @@ export function FloatingApp(): React.JSX.Element {
       }
     ) => {
       if (!text.trim()) {
-        setError('Select text in any app, then press Ctrl+Shift+R.')
+        setError(`Select text in any app, then press ${hotkeyLabel}.`)
         return
       }
 
@@ -73,7 +76,7 @@ export function FloatingApp(): React.JSX.Element {
         if (seq === requestSeq.current) setLoading(false)
       }
     },
-    []
+    [hotkeyLabel]
   )
 
   const doReplace = useCallback(async () => {
@@ -121,7 +124,7 @@ export function FloatingApp(): React.JSX.Element {
         setError(
           source === 'clipboard'
             ? 'No selection found. Copied clipboard text was empty.'
-            : 'No text selected. Select text, then press Ctrl+Shift+R.'
+            : `No text selected. Select text, then press ${hotkeyLabel}.`
         )
         return
       }
@@ -132,7 +135,7 @@ export function FloatingApp(): React.JSX.Element {
       }
     })
     return () => offCapture()
-  }, [runRewrite, tone])
+  }, [runRewrite, tone, hotkeyLabel])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
@@ -175,15 +178,31 @@ export function FloatingApp(): React.JSX.Element {
 
   const toneLabel = TONES.find((t) => t.id === tone)?.label ?? tone
 
+  const onDragStart = (e: React.MouseEvent): void => {
+    if (e.button !== 0) return
+    const target = e.target as HTMLElement | null
+    if (target?.closest('button, a, input, select, textarea, .no-drag')) return
+    window.shuddho.startWindowDrag()
+    const end = (): void => {
+      window.shuddho.endWindowDrag()
+      window.removeEventListener('mouseup', end)
+      window.removeEventListener('blur', end)
+    }
+    window.addEventListener('mouseup', end)
+    window.addEventListener('blur', end)
+  }
+
   return (
     <div className="shell">
       <div className="panel">
-        <header className="header drag">
-          <div className="brand">
-            <div className="brand-name">Shuddho</div>
-            <div className="brand-tag">Your words, refined.</div>
+        <header className="titlebar" onMouseDown={onDragStart}>
+          <div className="titlebar-grip" aria-hidden>
+            <span />
+            <span />
+            <span />
           </div>
-          <div className="header-actions no-drag">
+          <div className="titlebar-brand">Shuddho</div>
+          <div className="titlebar-actions no-drag">
             <div className="status" title={ollamaOn ? 'Ollama reachable' : 'Ollama offline'}>
               <span className={`status-dot ${ollamaOn ? 'on' : 'off'}`} />
               Local
@@ -207,135 +226,139 @@ export function FloatingApp(): React.JSX.Element {
           </div>
         </header>
 
-        <p className="privacy">
-          <strong>Your writing never leaves your computer.</strong>
-        </p>
+        <div className="panel-body">
+          <p className="privacy">
+            <strong>Your writing never leaves your computer.</strong>
+          </p>
 
-        <div className="tone-row no-drag">
-          <label htmlFor="tone">Tone</label>
-          <select
-            id="tone"
-            value={tone}
-            onChange={(e) => onToneChange(e.target.value as Tone)}
-            disabled={loading}
-          >
-            {TONES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <section className="result no-drag">
-          <div className="result-label">
-            <span>{loading ? 'Refining…' : result ? `${toneLabel} result` : 'Result'}</span>
-            <span className="meta">
-              {modelName || 'No model'}
-              {durationMs != null && !loading ? ` · ${(durationMs / 1000).toFixed(1)}s` : ''}
-            </span>
+          <div className="tone-row no-drag">
+            <label htmlFor="tone">Tone</label>
+            <select
+              id="tone"
+              value={tone}
+              onChange={(e) => onToneChange(e.target.value as Tone)}
+              disabled={loading}
+            >
+              {TONES.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div
-            className={`result-box compact ${!result && !loading ? 'placeholder' : ''} ${loading ? 'loading' : ''}`}
-          >
-            {loading ? (
-              <div className="skeleton" aria-hidden>
-                <span />
-                <span />
+          <section className="result no-drag">
+            <div className="result-label">
+              <span>{loading ? 'Refining…' : result ? `${toneLabel} result` : 'Result'}</span>
+              <span className="meta">
+                {modelName || 'No model'}
+                {durationMs != null && !loading ? ` · ${(durationMs / 1000).toFixed(1)}s` : ''}
+              </span>
+            </div>
+
+            <div
+              className={`result-box ${!result && !loading ? 'placeholder' : ''} ${loading ? 'loading' : ''}`}
+            >
+              {loading ? (
+                <div className="skeleton" aria-hidden>
+                  <span />
+                  <span />
+                </div>
+              ) : result ? (
+                result
+              ) : (
+                `Select text anywhere, then press ${hotkeyLabel}.`
+              )}
+            </div>
+
+            {error && <div className="error">{error}</div>}
+          </section>
+
+          <div className="panel-bottom no-drag">
+            {result && !loading && (
+              <div className="refine-toggle">
+                {!showRefine ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost refine-open"
+                    onClick={() => setShowRefine(true)}
+                  >
+                    Refine further…
+                  </button>
+                ) : (
+                  <div className="chat-box">
+                    <div className="chat-box-head">
+                      <label htmlFor="chat-refine">Refine with the model</label>
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => {
+                          setShowRefine(false)
+                          setChatMessage('')
+                        }}
+                      >
+                        Hide
+                      </button>
+                    </div>
+                    <div className="chat-row">
+                      <textarea
+                        id="chat-refine"
+                        rows={2}
+                        placeholder="e.g. Make it warmer, keep it short…"
+                        value={chatMessage}
+                        disabled={loading || !sourceText.trim()}
+                        onChange={(e) => setChatMessage(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !e.shiftKey) {
+                            e.preventDefault()
+                            sendChat()
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-secondary chat-send"
+                        disabled={loading || !sourceText.trim() || !chatMessage.trim()}
+                        onClick={sendChat}
+                      >
+                        Send
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
-            ) : result ? (
-              result
-            ) : (
-              'Select text anywhere, then press Ctrl+Shift+R.'
             )}
-          </div>
 
-          {error && <div className="error">{error}</div>}
-        </section>
-
-        {result && !loading && (
-          <div className="refine-toggle no-drag">
-            {!showRefine ? (
+            <footer className="footer">
               <button
                 type="button"
-                className="btn btn-ghost refine-open"
-                onClick={() => setShowRefine(true)}
+                className="btn btn-primary"
+                disabled={!result || loading || replacing}
+                onClick={() => void doReplace()}
+                title="Enter"
               >
-                Refine further…
+                {replacing ? 'Replacing…' : 'Replace'}
               </button>
-            ) : (
-              <div className="chat-box">
-                <div className="chat-box-head">
-                  <label htmlFor="chat-refine">Refine with the model</label>
-                  <button
-                    type="button"
-                    className="link-btn"
-                    onClick={() => {
-                      setShowRefine(false)
-                      setChatMessage('')
-                    }}
-                  >
-                    Hide
-                  </button>
-                </div>
-                <div className="chat-row">
-                  <textarea
-                    id="chat-refine"
-                    rows={2}
-                    placeholder="e.g. Make it warmer, keep it short…"
-                    value={chatMessage}
-                    disabled={loading || !sourceText.trim()}
-                    onChange={(e) => setChatMessage(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault()
-                        sendChat()
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-secondary chat-send"
-                    disabled={loading || !sourceText.trim() || !chatMessage.trim()}
-                    onClick={sendChat}
-                  >
-                    Send
-                  </button>
-                </div>
-              </div>
-            )}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={!result || loading}
+                onClick={() => void window.shuddho.copyText(result)}
+                title="Copy"
+              >
+                Copy
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                disabled={!sourceText.trim() || loading}
+                onClick={() => void runRewrite(tone, sourceText)}
+              >
+                Retry
+              </button>
+            </footer>
           </div>
-        )}
-
-        <footer className="footer no-drag">
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={!result || loading || replacing}
-            onClick={() => void doReplace()}
-            title="Enter"
-          >
-            {replacing ? 'Replacing…' : 'Replace'}
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            disabled={!result || loading}
-            onClick={() => void window.shuddho.copyText(result)}
-            title="Copy"
-          >
-            Copy
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost"
-            disabled={!sourceText.trim() || loading}
-            onClick={() => void runRewrite(tone, sourceText)}
-          >
-            Retry
-          </button>
-        </footer>
+        </div>
       </div>
     </div>
   )

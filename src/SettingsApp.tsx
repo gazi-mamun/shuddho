@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   REWRITE_MODES,
   TONES,
@@ -8,6 +8,11 @@ import {
   type ThemeMode,
   type Tone
 } from '../electron/shared/types'
+import {
+  formatHotkeyLabel,
+  keyboardEventToAccelerator,
+  keyboardEventToLiveLabel
+} from './hotkey'
 
 export function SettingsApp(): React.JSX.Element {
   const [settings, setSettings] = useState<AppSettings | null>(null)
@@ -51,8 +56,15 @@ export function SettingsApp(): React.JSX.Element {
   }
 
   const update = async (partial: Partial<AppSettings>): Promise<void> => {
-    const next = await window.shuddho.updateSettings(partial)
-    setSettings(next)
+    try {
+      setError(null)
+      const next = await window.shuddho.updateSettings(partial)
+      setSettings(next)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update settings.')
+      const s = await window.shuddho.getSettings()
+      setSettings(s)
+    }
   }
 
   return (
@@ -173,13 +185,11 @@ export function SettingsApp(): React.JSX.Element {
           </div>
           <div className="field">
             <label htmlFor="hotkey">Global shortcut</label>
-            <input
-              id="hotkey"
+            <HotkeyRecorder
               value={settings.hotkey}
-              onChange={(e) => void update({ hotkey: e.target.value })}
-              placeholder="CommandOrControl+Shift+R"
+              onChange={(hotkey) => void update({ hotkey })}
             />
-            <div className="meta">Uses Electron accelerator syntax. Default: Ctrl+Shift+R</div>
+            <div className="meta">Click the field and press a new shortcut. Default is Alt+Shift+S.</div>
           </div>
           <Toggle
             title="Always on top"
@@ -211,6 +221,83 @@ export function SettingsApp(): React.JSX.Element {
         </section>
       </div>
     </div>
+  )
+}
+
+function HotkeyRecorder(props: {
+  value: string
+  onChange: (hotkey: string) => void
+}): React.JSX.Element {
+  const [recording, setRecording] = useState(false)
+  const [preview, setPreview] = useState<string | null>(null)
+  const candidateRef = useRef<string | null>(null)
+  const { onChange } = props
+
+  useEffect(() => {
+    if (!recording) return
+
+    const onKeyDown = (e: KeyboardEvent): void => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (e.key === 'Escape') {
+        candidateRef.current = null
+        setRecording(false)
+        setPreview(null)
+        return
+      }
+      if (e.repeat) return
+
+      setPreview(keyboardEventToLiveLabel(e))
+
+      const isModifier =
+        e.key === 'Control' || e.key === 'Shift' || e.key === 'Alt' || e.key === 'Meta'
+      if (!isModifier) {
+        candidateRef.current = keyboardEventToAccelerator(e)
+      }
+    }
+
+    const onKeyUp = (e: KeyboardEvent): void => {
+      e.preventDefault()
+      e.stopPropagation()
+
+      const candidate = candidateRef.current
+      if (candidate) {
+        candidateRef.current = null
+        setRecording(false)
+        setPreview(null)
+        onChange(candidate)
+        return
+      }
+
+      setPreview(keyboardEventToLiveLabel(e))
+    }
+
+    window.addEventListener('keydown', onKeyDown, true)
+    window.addEventListener('keyup', onKeyUp, true)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true)
+      window.removeEventListener('keyup', onKeyUp, true)
+    }
+  }, [recording, onChange])
+
+  return (
+    <button
+      type="button"
+      id="hotkey"
+      className={`hotkey-recorder ${recording ? 'recording' : ''}`}
+      onClick={() => {
+        candidateRef.current = null
+        setRecording(true)
+        setPreview(null)
+      }}
+      onBlur={() => {
+        candidateRef.current = null
+        setRecording(false)
+        setPreview(null)
+      }}
+    >
+      {recording ? preview || 'Press a shortcut…' : formatHotkeyLabel(props.value)}
+    </button>
   )
 }
 

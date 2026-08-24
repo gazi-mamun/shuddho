@@ -153,7 +153,7 @@ export function getLastTargetPid(): number {
 export async function activateTargetForPaste(): Promise<void> {
   if ((!lastTargetHwnd || lastTargetHwnd === '0') && !lastTargetPid) {
     throw new Error(
-      'No target window remembered. Select text in WhatsApp, press Ctrl+Shift+R, then Replace.'
+      'No target window remembered. Select text, press the Shuddho shortcut, then Replace.'
     )
   }
 

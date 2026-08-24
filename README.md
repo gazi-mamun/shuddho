@@ -2,12 +2,12 @@
 
 **Your words, refined.** · 100% local AI writing for Windows.
 
-Shuddho is a premium local writing assistant. Select text in any app, press **Ctrl+Shift+R**, and refine it with a local model through [Ollama](https://ollama.com). Your writing never leaves your computer.
+Shuddho is a premium local writing assistant. Select text in any app, press **Alt+Shift+S**, and refine it with a local model through [Ollama](https://ollama.com). Your writing never leaves your computer.
 
 ## Features (MVP)
 
 - Floating compact editor (Replace / Copy / Retry)
-- Global shortcut: `Ctrl+Shift+R`
+- Configurable global shortcut (default `Alt+Shift+S`)
 - System-wide selection capture (clipboard-safe Ctrl+C fallback)
 - Rewrite modes: Rephrase, Grammar, Professional, Casual, Clear, Concise, Expand, Improve, Custom
 - Tone control
@@ -51,7 +51,7 @@ npm run dist
 2. Launch Shuddho (`npm run dev` or the installed app)
 3. Open Settings and select your model
 4. Select text in Chrome, Word, Slack, VS Code, etc.
-5. Press **Ctrl+Shift+R**
+5. Press **Alt+Shift+S** (or your custom shortcut from Settings)
 6. Review the rewrite → **Enter** to Replace, **Esc** to close, **Ctrl+C** to Copy
 
 ## Privacy

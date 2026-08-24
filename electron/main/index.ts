@@ -4,7 +4,8 @@ import {
   clipboard,
   globalShortcut,
   ipcMain,
-  nativeTheme
+  nativeTheme,
+  screen
 } from 'electron'
 import { OllamaClient, pickRecommendedModel } from '../shared/ollama'
 import type {
@@ -144,7 +145,15 @@ function registerIpc(): void {
     applyTheme(next.theme)
 
     if (partial.hotkey && partial.hotkey !== prev.hotkey) {
-      registerHotkey(next.hotkey)
+      const ok = registerHotkey(next.hotkey)
+      if (!ok) {
+        // Revert to previous working shortcut
+        updateSettings({ hotkey: prev.hotkey })
+        registerHotkey(prev.hotkey)
+        throw new Error(
+          `Could not register shortcut "${partial.hotkey}". It may already be in use. Previous shortcut restored.`
+        )
+      }
     }
     if (typeof partial.alwaysOnTop === 'boolean') {
       applyAlwaysOnTop(next.alwaysOnTop)
@@ -153,10 +162,11 @@ function registerIpc(): void {
       app.setLoginItemSettings({ openAtLogin: next.launchAtStartup })
     }
 
+    const current = getSettings()
     BrowserWindow.getAllWindows().forEach((w) => {
-      w.webContents.send('settings:changed', next)
+      w.webContents.send('settings:changed', current)
     })
-    return next
+    return current
   })
 
   ipcMain.handle('ollama:status', async () => {
@@ -284,6 +294,42 @@ function registerIpc(): void {
   ipcMain.handle('window:close-settings', () => {
     for (const w of BrowserWindow.getAllWindows()) {
       if (w.getTitle().includes('Settings')) w.close()
+    }
+  })
+
+  const dragState = new WeakMap<
+    BrowserWindow,
+    { offsetX: number; offsetY: number; timer: NodeJS.Timeout }
+  >()
+
+  ipcMain.on('window:drag-start', (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win || win.isDestroyed()) return
+    const existing = dragState.get(win)
+    if (existing) clearInterval(existing.timer)
+    const cursor = screen.getCursorScreenPoint()
+    const [wx, wy] = win.getPosition()
+    const offsetX = cursor.x - wx
+    const offsetY = cursor.y - wy
+    const timer = setInterval(() => {
+      if (win.isDestroyed()) {
+        clearInterval(timer)
+        dragState.delete(win)
+        return
+      }
+      const c = screen.getCursorScreenPoint()
+      win.setPosition(c.x - offsetX, c.y - offsetY)
+    }, 16)
+    dragState.set(win, { offsetX, offsetY, timer })
+  })
+
+  ipcMain.on('window:drag-end', (event) => {
+    const win = BrowserWindow.fromWebContents(event.sender)
+    if (!win) return
+    const existing = dragState.get(win)
+    if (existing) {
+      clearInterval(existing.timer)
+      dragState.delete(win)
     }
   })
 

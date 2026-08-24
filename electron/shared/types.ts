@@ -87,7 +87,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'system',
   model: '',
   ollamaBaseUrl: 'http://127.0.0.1:11434',
-  hotkey: 'CommandOrControl+Shift+R',
+  // Avoid Ctrl+Shift+R — Chrome uses that for hard reload
+  hotkey: 'Alt+Shift+S',
   defaultTone: 'neutral',
   defaultMode: 'improve',
   launchAtStartup: false,

@@ -44,6 +44,12 @@ const api = {
   openSettings: (): Promise<void> => ipcRenderer.invoke('window:open-settings'),
   closeSettings: (): Promise<void> => ipcRenderer.invoke('window:close-settings'),
   getVersion: (): Promise<string> => ipcRenderer.invoke('app:get-version'),
+  startWindowDrag: (): void => {
+    ipcRenderer.send('window:drag-start')
+  },
+  endWindowDrag: (): void => {
+    ipcRenderer.send('window:drag-end')
+  },
 
   onCapture: (
     cb: (payload: {

@@ -47,6 +47,7 @@ export function createFloatingWindow(): BrowserWindow {
     frame: false,
     transparent: false,
     resizable: true,
+    movable: true,
     maximizable: false,
     minimizable: false,
     fullscreenable: false,

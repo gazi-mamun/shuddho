@@ -32,6 +32,8 @@ export interface ShuddhoApi {
   openSettings: () => Promise<void>
   closeSettings: () => Promise<void>
   getVersion: () => Promise<string>
+  startWindowDrag: () => void
+  endWindowDrag: () => void
   onCapture: (
     cb: (payload: {
       text: string
